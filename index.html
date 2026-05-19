@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#0e0f0e" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Vigilancia" />
+<title>Vigilancia de vía a pie · ADIF</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c8ff00'/%3E%3Ctext x='50' y='68' font-family='Archivo,sans-serif' font-weight='900' font-size='62' text-anchor='middle' fill='%230a0a0a'%3EV%3C/text%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c8ff00'/%3E%3Ctext x='50' y='68' font-family='sans-serif' font-weight='900' font-size='62' text-anchor='middle' fill='%230a0a0a'%3EV%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Archivo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     THEME TOKENS — dark (default) + light high-contrast
+     ============================================================ */
+  :root {
+    --bg: #0e0f0e;
+    --bg-elev: #161816;
+    --bg-elev-2: #1d201d;
+    --bg-elev-3: #252824;
+    --line: #2a2d2a;
+    --line-strong: #3a3d3a;
+    --ink: #f2f1ec;
+    --ink-dim: #a8a89f;
+    --ink-mute: #6f6f68;
+    --al: #f5c518;
+    --al-ink: #1a1500;
+    --il: #ff8a3d;
+    --il-ink: #1a0800;
+    --ial: #ff3b30;
+    --ial-ink: #ffffff;
+    --correct: #5dd39e;
+    --incorrect: #ff6b6b;
+    --accent: #c8ff00;
+    --accent-ink: #0a0a0a;
+    --shadow-card: 0 1px 0 rgba(255,255,255,0.04), 0 8px 24px rgba(0,0,0,0.35);
+    --radius: 14px;
+    --radius-sm: 10px;
+    --topbar-h: 116px;
+    --bottomnav-h: 64px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+    font-family: 'Archivo', system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg: #fafaf7;
+    --bg-elev: #ffffff;
+    --bg-elev-2: #f4f4ef;
+    --bg-elev-3: #ebebe5;
+    --line: #d8d8d0;
+    --line-strong: #b8b8ad;
+    --ink: #0a0a0a;
+    --ink-dim: #3a3a35;
+    --ink-mute: #6a6a60;
+    --al: #d99a00;
+    --al-ink: #ffffff;
+    --il: #d44a00;
+    --il-ink: #ffffff;
+    --ial: #c2150c;
+    --ial-ink: #ffffff;
+    --correct: #117a4d;
+    --incorrect: #b8120a;
+    --accent: #2a7a00;
+    --accent-ink: #ffffff;
+    --shadow-card: 0 1px 0 rgba(0,0,0,0.02), 0 4px 14px rgba(0,0,0,0.06);
+    color-scheme: light;
+  }
+
+  *,*::before,*::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
+    touch-action: manipulation;
+  }
+  body {
+    min-height: 100dvh;
+    font-size: 15px;
+    line-height: 1.45;
+    transition: background .2s ease, color .2s ease;
+  }
+  button { font-family: inherit; cursor: pointer; border: 0; background: transparent; color: inherit; padding: 0; }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+  /* ============================================================
+     SPLASH
+     ============================================================ */
+  #splash {
+    position: fixed; inset: 0; z-index: 1000;
+    background: var(--bg);
+    display: grid; place-items: center;
+    transition: opacity .3s ease;
+  }
+  #splash.gone { opacity: 0; pointer-events: none; }
+  .splash-mark {
+    width: 78px; height: 78px; border-radius: 18px;
+    background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center;
+    font-weight: 900; font-size: 38px;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(0.94); opacity: 0.7; }
+  }
+
+  /* ============================================================
+     APP SHELL
+     ============================================================ */
+  .app {
+    max-width: 560px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    background: var(--bg);
+    position: relative;
+    padding-bottom: calc(var(--bottomnav-h) + var(--safe-bottom) + 12px);
+  }
+
+  /* ============================================================
+     TOPBAR
+     ============================================================ */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    padding: calc(10px + var(--safe-top)) 14px 10px;
+  }
+  [data-theme="light"] .topbar {
+    background: rgba(250,250,247,0.96);
+    backdrop-filter: saturate(140%) blur(10px);
+    -webkit-backdrop-filter: saturate(140%) blur(10px);
+  }
+  [data-theme="dark"] .topbar, :root:not([data-theme]) .topbar {
+    background: rgba(14,15,14,0.94);
+    backdrop-filter: saturate(140%) blur(10px);
+    -webkit-backdrop-filter: saturate(140%) blur(10px);
+  }
+  .brand-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center;
+    font-weight: 900; font-size: 14px;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
+  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .brand-text .t1 { font-weight: 800; letter-spacing: 0.01em; font-size: 14px; }
+  .brand-text .t2 {
+    font-size: 10px; color: var(--ink-mute);
+    letter-spacing: 0.08em; text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 1px;
+  }
+
+  .topbar-actions { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: grid; place-items: center;
+    background: var(--bg-elev); color: var(--ink);
+    border: 1px solid var(--line);
+    transition: transform .12s ease, background .15s ease;
+  }
+  .icon-btn:active { transform: scale(0.92); background: var(--bg-elev-2); }
+  .icon-btn.back {
+    width: auto; padding: 0 12px; gap: 5px;
+    display: inline-flex; align-items: center;
+    font-weight: 700; font-size: 13px;
+  }
+
+  /* SEARCH */
+  .search { position: relative; }
+  .search input {
+    width: 100%;
+    padding: 12px 40px 12px 42px;
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+    transition: border-color .15s ease;
+  }
+  .search input::placeholder { color: var(--ink-mute); }
+  .search input:focus { border-color: var(--accent); }
+  .search > svg.icon-search {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--ink-mute);
+  }
+  .search .clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px; border-radius: 8px;
+    display: none; align-items: center; justify-content: center;
+    color: var(--ink-dim);
+  }
+  .search.has-value .clear { display: inline-flex; }
+
+  /* ============================================================
+     VIEWS
+     ============================================================ */
+  .view { padding: 14px 14px 0; }
+  .view.full { padding: 0; }
+  .section-label {
+    font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--ink-mute); margin: 2px 2px 12px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-label .count { color: var(--ink-dim); }
+
+  /* slide transitions between main views */
+  .view-stack { position: relative; }
+  .view {
+    animation: slideIn .26s cubic-bezier(.2,.7,.2,1) both;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .view.from-right { animation: slideInRight .28s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(20px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .view.from-left { animation: slideInLeft .28s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-20px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ============================================================
+     HOME — element grid (denser, 2-cols, info-rich)
+     ============================================================ */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .tile {
+    position: relative;
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px 12px 10px;
+    text-align: left;
+    min-height: 116px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    transition: transform .12s ease, border-color .15s ease, background .15s ease;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+  }
+  .tile::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 60%);
+    pointer-events: none;
+  }
+  .tile:active { transform: scale(0.97); background: var(--bg-elev-2); }
+  .tile .top-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px;
+  }
+  .tile .icon {
+    font-size: 22px; line-height: 1;
+    width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    background: var(--bg-elev-2);
+    border: 1px solid var(--line);
+  }
+  .tile .lvl-strip {
+    display: flex; gap: 3px; align-items: center;
+  }
+  .tile .lvl-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    display: inline-block;
+  }
+  .tile .lvl-dot.AL { background: var(--al); }
+  .tile .lvl-dot.IL { background: var(--il); }
+  .tile .lvl-dot.IAL { background: var(--ial); }
+  .tile .lvl-dot.empty { background: var(--line-strong); opacity: 0.4; }
+
+  .tile .name {
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    line-height: 1.15;
+    margin-top: 10px;
+  }
+  .tile .meta {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 8px;
+    font-size: 10.5px;
+    color: var(--ink-mute);
+    letter-spacing: 0.04em;
+  }
+  .tile .meta .n {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--ink-dim);
+    font-weight: 700;
+  }
+  .tile .arrow { color: var(--ink-dim); }
+
+  /* Empty */
+  .empty {
+    text-align: center; padding: 50px 16px;
+    color: var(--ink-mute);
+  }
+  .empty .big { font-size: 36px; margin-bottom: 8px; opacity: 0.5; }
+  .empty .small { font-size: 13px; }
+
+  /* ============================================================
+     DETAIL — defects list (high density)
+     ============================================================ */
+  .detail-header {
+    padding: 14px 14px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .detail-header .crumb {
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--ink-mute); font-weight: 700; margin-bottom: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .detail-header h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    line-height: 1.05;
+  }
+  .detail-header .sub {
+    color: var(--ink-dim); font-size: 12px; margin-top: 6px;
+    display: flex; gap: 10px; flex-wrap: wrap;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .detail-header .sub b { color: var(--ink); font-weight: 700; }
+
+  .filters {
+    position: sticky; top: var(--topbar-h); z-index: 40;
+    display: flex; gap: 6px;
+    padding: 10px 14px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    color: var(--ink-dim);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: all .12s ease;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip .cnt {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--bg-elev-2);
+    color: var(--ink-mute);
+  }
+  .chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chip.active .cnt { background: rgba(255,255,255,0.18); color: var(--bg); }
+  [data-theme="light"] .chip.active .cnt { background: rgba(0,0,0,0.12); color: var(--bg); }
+  .chip[data-level="AL"].active { background: var(--al); color: var(--al-ink); border-color: var(--al); }
+  .chip[data-level="AL"].active .cnt { background: rgba(0,0,0,0.18); color: var(--al-ink); }
+  .chip[data-level="IL"].active { background: var(--il); color: var(--il-ink); border-color: var(--il); }
+  .chip[data-level="IL"].active .cnt { background: rgba(0,0,0,0.22); color: var(--il-ink); }
+  .chip[data-level="IAL"].active { background: var(--ial); color: var(--ial-ink); border-color: var(--ial); }
+  .chip[data-level="IAL"].active .cnt { background: rgba(255,255,255,0.22); color: var(--ial-ink); }
+
+  .defect-list {
+    padding: 4px 0 24px;
+    touch-action: pan-y;
+  }
+  .group { border-bottom: 1px solid var(--line); }
+  .group-head {
+    padding: 10px 14px 4px;
+    font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-mute); font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* high-density row */
+  .row {
+    width: 100%; text-align: left;
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    gap: 10px;
+    padding: 10px 14px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    transition: background .12s ease;
+    align-items: stretch;
+    position: relative;
+  }
+  .row:last-child { border-bottom: 0; }
+  .row:active { background: var(--bg-elev); }
+  .row.expanded { background: var(--bg-elev); }
+  .row.copying::after {
+    content: ""; position: absolute; inset: 0;
+    background: var(--accent); opacity: 0;
+    animation: flashCopy .5s ease-out;
+    pointer-events: none;
+  }
+  @keyframes flashCopy {
+    0% { opacity: 0.25; }
+    100% { opacity: 0; }
+  }
+
+  .badge {
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    display: grid; place-items: center;
+    min-height: 40px;
+    padding: 0 4px;
+  }
+  .badge.AL  { background: var(--al);  color: var(--al-ink); }
+  .badge.IL  { background: var(--il);  color: var(--il-ink); }
+  .badge.IAL { background: var(--ial); color: var(--ial-ink); }
+
+  .row-main { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .row-defect {
+    font-weight: 700; font-size: 14px; line-height: 1.25;
+    margin-bottom: 3px;
+  }
+  .row-meta {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 10.5px; letter-spacing: 0.04em;
+    color: var(--ink-mute);
+    margin-bottom: 2px;
+  }
+  .state-pill {
+    text-transform: uppercase; font-weight: 800; letter-spacing: 0.08em;
+    font-size: 10px;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .state-pill.CORRECTO   { background: color-mix(in srgb, var(--correct) 18%, transparent); color: var(--correct); }
+  .state-pill.INCORRECTO { background: color-mix(in srgb, var(--incorrect) 18%, transparent); color: var(--incorrect); }
+
+  .row-obs {
+    font-size: 12px; color: var(--ink-dim);
+    margin-top: 2px; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .row-chev {
+    align-self: center;
+    color: var(--ink-mute);
+    transition: transform .22s ease;
+  }
+  .row.expanded .row-chev { transform: rotate(90deg); color: var(--ink); }
+
+  /* expanded panel */
+  .panel {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+    padding: 12px;
+    background: var(--bg-elev-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    display: none;
+    animation: panelOpen .25s cubic-bezier(.2,.7,.2,1);
+  }
+  @keyframes panelOpen {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .row.expanded .panel { display: block; }
+
+  .panel h3 {
+    margin: 0 0 6px;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    font-weight: 800;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .panel h3:not(:first-child) { margin-top: 14px; }
+  .panel .obs-full {
+    font-size: 14px; line-height: 1.55; color: var(--ink);
+  }
+
+  .ficha-block {
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px dashed var(--line-strong);
+    border-radius: 10px;
+  }
+  .ficha-block .ficha-row {
+    display: grid; grid-template-columns: 90px 1fr; gap: 8px;
+    font-size: 12.5px; padding: 4px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .ficha-block .ficha-row:last-child { border-bottom: 0; }
+  .ficha-block .ficha-label {
+    color: var(--ink-mute); letter-spacing: 0.06em; text-transform: uppercase;
+    font-size: 10px; font-weight: 700; align-self: center;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .ficha-block .ficha-val { color: var(--ink); font-weight: 600; }
+
+  .copy-btn {
+    margin-top: 10px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 14px;
+    background: var(--accent); color: var(--accent-ink);
+    border-radius: 10px;
+    font-weight: 800; font-size: 11.5px;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    transition: transform .12s ease;
+  }
+  .copy-btn:active { transform: scale(0.96); }
+  .copy-btn.copied { background: var(--correct); color: #fff; }
+
+  /* tolerances */
+  .tol-wrap {
+    margin-top: 14px;
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+  }
+  .tol-wrap .tol-title {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 800;
+    margin-bottom: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  [data-theme="light"] .tol-wrap .tol-title { color: var(--accent); }
+  .tol-wrap .tol-sub {
+    font-size: 11px; color: var(--ink-mute); margin-bottom: 8px; line-height: 1.4;
+  }
+  .tol-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -2px;
+    touch-action: pan-x;
+  }
+  .tol-table-scroll::-webkit-scrollbar { height: 5px; }
+  .tol-table-scroll::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+  .tol-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    min-width: 100%;
+  }
+  .tol-table th, .tol-table td {
+    padding: 5px 7px;
+    text-align: right;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .tol-table th:first-child, .tol-table td:first-child { text-align: left; }
+  .tol-table thead th {
+    font-size: 9.5px;
+    color: var(--ink-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+    border-bottom: 1px solid var(--line-strong);
+    position: sticky; top: 0;
+    background: var(--bg);
+  }
+  .tol-table tbody tr td:first-child {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .tol-table .lvl {
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 3px;
+    display: inline-block;
+    font-size: 10px;
+  }
+  .tol-table .lvl.AL  { background: var(--al);  color: var(--al-ink); }
+  .tol-table .lvl.IL  { background: var(--il);  color: var(--il-ink); }
+  .tol-table .lvl.IAL { background: var(--ial); color: var(--ial-ink); }
+  .tol-note {
+    margin-top: 8px;
+    font-size: 10.5px;
+    color: var(--ink-mute);
+    line-height: 1.45;
+  }
+
+  /* ============================================================
+     RECIENTES & INFO views
+     ============================================================ */
+  .recent-list { padding: 4px 0; }
+  .recent-item {
+    width: 100%; text-align: left;
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    gap: 10px;
+    padding: 12px 14px;
+    background: transparent;
+    border: 0; color: var(--ink);
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+  }
+  .recent-item:active { background: var(--bg-elev); }
+  .recent-item .ricon {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: var(--bg-elev-2); border: 1px solid var(--line);
+    display: grid; place-items: center; font-size: 18px;
+  }
+  .recent-item .rname { font-weight: 700; font-size: 14px; }
+  .recent-item .rmeta {
+    font-size: 10.5px; color: var(--ink-mute);
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+  }
+  .recent-item .arrow { color: var(--ink-mute); }
+  .recent-clear {
+    margin: 14px 14px 0; padding: 10px 14px;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--bg-elev); color: var(--ink-dim);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .info-block {
+    padding: 14px;
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+  }
+  .info-block h2 {
+    margin: 0 0 8px;
+    font-size: 13px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .info-block p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
+  .info-block p:last-child { margin-bottom: 0; }
+  .info-block code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg);
+    padding: 1px 5px; border-radius: 4px;
+    font-size: 11.5px;
+    color: var(--accent);
+    border: 1px solid var(--line);
+  }
+  .legend {
+    display: grid; gap: 6px;
+    margin-top: 8px;
+  }
+  .legend .legend-row {
+    display: grid; grid-template-columns: 44px 1fr; gap: 10px;
+    align-items: center;
+    font-size: 12.5px;
+  }
+  .legend .legend-row .badge { min-height: 28px; }
+
+  /* ============================================================
+     BOTTOM NAV
+     ============================================================ */
+  .bottomnav {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    z-index: 60;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    padding-bottom: var(--safe-bottom);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  [data-theme="light"] .bottomnav {
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  [data-theme="dark"] .bottomnav, :root:not([data-theme]) .bottomnav {
+    background: rgba(14,15,14,0.96);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .bottomnav .max {
+    max-width: 560px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+  }
+  .navbtn {
+    height: var(--bottomnav-h);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 3px;
+    color: var(--ink-mute);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: color .15s ease, transform .12s ease;
+    position: relative;
+  }
+  .navbtn:active { transform: scale(0.94); }
+  .navbtn.active { color: var(--ink); }
+  .navbtn.active::before {
+    content: ""; position: absolute; top: 0; left: 30%; right: 30%;
+    height: 2px; background: var(--accent); border-radius: 0 0 2px 2px;
+  }
+  .navbtn svg { width: 22px; height: 22px; }
+
+  /* install banner */
+  .install-banner {
+    position: fixed;
+    left: 12px; right: 12px;
+    bottom: calc(var(--bottomnav-h) + var(--safe-bottom) + 12px);
+    z-index: 55;
+    padding: 12px 14px;
+    background: var(--accent); color: var(--accent-ink);
+    border-radius: 14px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    animation: slideUp .3s cubic-bezier(.2,.7,.2,1);
+    max-width: 540px; margin: 0 auto;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .install-banner .ib-text { flex: 1; font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+  .install-banner .ib-text small { display: block; font-weight: 500; opacity: 0.75; font-size: 11px; }
+  .install-banner button {
+    padding: 8px 12px; border-radius: 8px;
+    background: var(--accent-ink); color: var(--accent);
+    font-size: 11px; font-weight: 800;
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .install-banner .close-banner {
+    background: transparent; color: var(--accent-ink);
+    padding: 6px; width: 28px; height: 28px;
+    display: grid; place-items: center;
+  }
+
+  /* keyboard focus visible */
+  button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash"><div class="splash-mark">V</div></div>
+
+<div class="app" id="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar" id="topbar">
+    <div class="brand-row">
+      <div class="brand" id="brandClick" role="button" tabindex="0" aria-label="Inicio">
+        <div class="brand-mark">V</div>
+        <div class="brand-text">
+          <div class="t1" id="topTitle">Vigilancia a pie</div>
+          <div class="t2" id="topSub">ADIF · IT-301-001-VIA-27</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn back" id="backBtn" hidden aria-label="Volver">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          Volver
+        </button>
+        <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema">
+          <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="search" id="searchWrap">
+      <svg class="icon-search" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="searchInput" type="search" autocomplete="off" placeholder="Buscar elemento o defecto…" />
+      <button class="clear" id="clearBtn" aria-label="Limpiar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="view-stack" id="viewStack">
+    <!-- HOME -->
+    <main id="homeView" class="view">
+      <div class="section-label">
+        <span>Elementos del catálogo <span class="count" id="elemCount"></span></span>
+      </div>
+      <div class="grid" id="elemGrid"></div>
+      <div class="empty" id="emptyHome" hidden>
+        <div class="big">∅</div>
+        <div class="small">Sin resultados</div>
+      </div>
+    </main>
+
+    <!-- DETAIL -->
+    <main id="detailView" class="view full" hidden>
+      <div class="detail-header">
+        <div class="crumb">Elemento</div>
+        <h1 id="detailTitle"></h1>
+        <div class="sub" id="detailSub"></div>
+      </div>
+      <div class="filters" id="filters">
+        <button class="chip active" data-level="ALL">Todos <span class="cnt" id="cnt-ALL">·</span></button>
+        <button class="chip" data-level="IAL">IAL <span class="cnt" id="cnt-IAL">·</span></button>
+        <button class="chip" data-level="IL">IL <span class="cnt" id="cnt-IL">·</span></button>
+        <button class="chip" data-level="AL">AL <span class="cnt" id="cnt-AL">·</span></button>
+      </div>
+      <div class="defect-list" id="defectList"></div>
+    </main>
+
+    <!-- RECENTES -->
+    <main id="recentView" class="view" hidden>
+      <div class="section-label">
+        <span>Recientes <span class="count" id="recentCount"></span></span>
+        <button class="recent-clear" id="recentClear" style="margin:0;padding:5px 10px;font-size:10.5px;" hidden>
+          Limpiar
+        </button>
+      </div>
+      <div id="recentList"></div>
+      <div class="empty" id="emptyRecent" hidden>
+        <div class="big">🕒</div>
+        <div class="small">Aún no has consultado nada.<br>Los últimos 10 elementos aparecerán aquí.</div>
+      </div>
+    </main>
+
+    <!-- INFO -->
+    <main id="infoView" class="view" hidden>
+      <div class="section-label"><span>Información</span></div>
+
+      <div class="info-block">
+        <h2>Documento de referencia</h2>
+        <p><code>ADIF-IT-301-001-VIA-27 Rev. 2 · Abril 2024</code></p>
+        <p>Inspección y vigilancia de vía a pie. Dirección General de Conservación y Mantenimiento. Subdirección de Infraestructura y Vía.</p>
+        <p>Catálogo de defectos: <code>Anexo A-01 Rev. 2</code></p>
+        <p>Límites de intervención: <code>Anexo A-02 Rev. 2</code></p>
+      </div>
+
+      <div class="info-block">
+        <h2>Leyenda de niveles</h2>
+        <div class="legend">
+          <div class="legend-row">
+            <span class="badge IAL">IAL</span>
+            <span>Umbral de actuación inmediata. Aviso al Puesto de Mando, implantación de LTV o corte de circulación.</span>
+          </div>
+          <div class="legend-row">
+            <span class="badge IL">IL</span>
+            <span>Umbral de intervención. Actuación de mantenimiento antes del siguiente ciclo.</span>
+          </div>
+          <div class="legend-row">
+            <span class="badge AL">AL</span>
+            <span>Umbral de alerta. Vigilancia y seguimiento en próximas inspecciones.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-block">
+        <h2>Instalar en el móvil</h2>
+        <p><b>Android (Chrome):</b> menú ⋮ → "Añadir a pantalla principal" o "Instalar app".</p>
+        <p><b>iOS (Safari):</b> botón Compartir → "Añadir a pantalla de inicio".</p>
+        <p>Una vez instalada funciona <b>sin conexión</b>. Útil en túneles y zonas sin cobertura.</p>
+      </div>
+
+      <div class="info-block">
+        <h2>Atajos</h2>
+        <p>· Toca un defecto para expandir detalles.</p>
+        <p>· Mantén pulsado un defecto para copiar directamente al portapapeles.</p>
+        <p>· Desliza horizontalmente sobre los chips para cambiar de filtro.</p>
+        <p>· Toca el logo o la pestaña Elementos para volver al inicio.</p>
+      </div>
+
+      <div class="info-block">
+        <h2>Uso interno</h2>
+        <p style="font-size:11.5px;">Esta herramienta es una <b>ayuda de consulta en campo</b> para el inspector. No sustituye la Hoja de Control oficial <code>ADIF-IT-301-001-VIA-27-F-03</code> ni la carga en la aplicación de Mantenimiento Preventivo de ADIF/ADIF-AV.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottomnav" aria-label="Navegación principal">
+    <div class="max">
+      <button class="navbtn active" data-nav="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Elementos
+      </button>
+      <button class="navbtn" data-nav="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        Buscar
+      </button>
+      <button class="navbtn" data-nav="recent">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        Recientes
+      </button>
+      <button class="navbtn" data-nav="info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v4h1"/></svg>
+        Info
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- INSTALL BANNER -->
+<div class="install-banner" id="installBanner" hidden>
+  <div class="ib-text">Instalar en el móvil<small>Acceso rápido + funciona offline</small></div>
+  <button id="installAcceptBtn">Instalar</button>
+  <button class="close-banner" id="installDismissBtn" aria-label="Descartar">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+  </button>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
